@@ -1,12 +1,13 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { alpha } from '@mui/material/styles'
 import AppBar from '@mui/material/AppBar'
 import Box from '@mui/material/Box'
+import Paper from '@mui/material/Paper'
 import Toolbar from '@mui/material/Toolbar'
 import IconButton from '@mui/material/IconButton'
 import Typography from '@mui/material/Typography'
 import InputBase from '@mui/material/InputBase'
+import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
 import Menu from '@mui/material/Menu'
 import MenuIcon from '@mui/icons-material/Menu'
@@ -16,19 +17,31 @@ import { TMDB_API_KEY } from '../utils/api'
 
 export default function PrimarySearchAppBar() {
   const navigate = useNavigate()
+  const searchContainerRef = useRef(null)
   const [anchorEl, setAnchorEl] = useState(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [suggestions, setSuggestions] = useState([])
+  const [dropdownOpen, setDropdownOpen] = useState(false)
 
   useEffect(() => {
-    if (searchTerm.length < 3 || !TMDB_API_KEY) {
+    const handleClickOutside = (event) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target)) {
+        setDropdownOpen(false)
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  useEffect(() => {
+    if (searchTerm.trim().length < 3 || !TMDB_API_KEY) {
       setSuggestions([])
       return
     }
     const controller = new AbortController()
 
     fetch(
-      `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchTerm)}&api_key=${encodeURIComponent(TMDB_API_KEY)}`,
+      `https://api.themoviedb.org/3/search/movie?query=${encodeURIComponent(searchTerm.trim())}&api_key=${encodeURIComponent(TMDB_API_KEY)}`,
       { signal: controller.signal }
     )
       .then((res) => {
@@ -40,6 +53,7 @@ export default function PrimarySearchAppBar() {
           ? data.results.map(({ title, id }) => ({ title, id }))
           : []
         setSuggestions(results)
+        setDropdownOpen(true)
       })
       .catch((err) => {
         if (err.name !== 'AbortError') {
@@ -58,7 +72,7 @@ export default function PrimarySearchAppBar() {
 
   return (
     <Box sx={{ flexGrow: 1 }}>
-      <AppBar position="static" color="default">
+      <AppBar position="static" color="default" elevation={2}>
         <Toolbar>
           <IconButton
             edge="start"
@@ -73,38 +87,26 @@ export default function PrimarySearchAppBar() {
             <Typography
               variant="h6"
               noWrap
-              sx={{ display: { xs: 'none', sm: 'block' } }}
+              sx={{ display: { xs: 'none', sm: 'block' }, fontWeight: 600 }}
             >
               Movies DB
             </Typography>
           </Link>
           <Box sx={{ flexGrow: 1 }} />
           <Box
-            sx={(theme) => ({
+            ref={searchContainerRef}
+            sx={{
               position: 'relative',
-              borderRadius: theme.shape.borderRadius,
-              backgroundColor: alpha(theme.palette.common.white, 0.15),
+              borderRadius: 1,
+              backgroundColor: 'rgba(0, 0, 0, 0.06)',
               '&:hover': {
-                backgroundColor: alpha(theme.palette.common.white, 0.25),
+                backgroundColor: 'rgba(0, 0, 0, 0.1)',
               },
-              mr: 2,
-              ml: { xs: 0, sm: 3 },
-              width: { xs: '100%', sm: 'auto' },
-            })}
+              mr: { xs: 0, sm: 2 },
+              ml: { xs: 1, sm: 3 },
+              width: { xs: '100%', sm: 260, md: 300 },
+            }}
           >
-            <Box
-              sx={{
-                width: 56,
-                height: '100%',
-                position: 'absolute',
-                pointerEvents: 'none',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <SearchIcon />
-            </Box>
             <form
               onSubmit={(e) => {
                 e.preventDefault()
@@ -112,55 +114,81 @@ export default function PrimarySearchAppBar() {
                   const firstId = suggestions[0].id
                   setSearchTerm('')
                   setSuggestions([])
+                  setDropdownOpen(false)
                   navigate(`/movie/${firstId}`)
                 }
               }}
             >
               <InputBase
-                placeholder="Search…"
+                placeholder="Search movies…"
                 inputProps={{ 'aria-label': 'search' }}
-                autoFocus
                 value={searchTerm}
+                onFocus={() => {
+                  if (suggestions.length > 0) setDropdownOpen(true)
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape') setDropdownOpen(false)
+                }}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                startAdornment={
+                  <InputAdornment position="start" sx={{ pl: 1.5, color: 'text.secondary' }}>
+                    <SearchIcon fontSize="small" />
+                  </InputAdornment>
+                }
                 sx={{
                   color: 'inherit',
+                  width: '100%',
                   '& .MuiInputBase-input': {
                     py: 1,
-                    pr: 1,
-                    pl: 7,
-                    width: { xs: '100%', md: 200 },
+                    pr: 1.5,
+                    pl: 0.5,
+                    width: '100%',
                   },
                 }}
               />
             </form>
 
-            {suggestions.length > 0 && searchTerm !== '' ? (
-              <Box>
+            {dropdownOpen && suggestions.length > 0 && searchTerm.trim() !== '' ? (
+              <Paper
+                elevation={4}
+                sx={{
+                  position: 'absolute',
+                  top: '100%',
+                  left: 0,
+                  right: 0,
+                  zIndex: 1300,
+                  mt: 0.5,
+                  borderRadius: 1,
+                  overflow: 'hidden',
+                  bgcolor: 'background.paper',
+                }}
+              >
                 {suggestions.slice(0, 5).map((suggestion) => (
                   <Link
                     onClick={() => {
                       setSearchTerm('')
                       setSuggestions([])
+                      setDropdownOpen(false)
                     }}
-                    style={{ textDecoration: 'none', color: '#888' }}
+                    style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
                     key={suggestion.id}
                     to={`/movie/${suggestion.id}`}
                   >
                     <Box
                       sx={{
-                        py: 0.5,
-                        pr: 1,
-                        pl: 7,
+                        px: 2,
+                        py: 1,
                         cursor: 'pointer',
-                        width: { xs: '100%', md: 200 },
-                        '&:hover': { color: '#333' },
+                        fontSize: '0.9rem',
+                        color: 'text.primary',
+                        '&:hover': { bgcolor: 'action.hover' },
                       }}
                     >
                       {suggestion.title}
                     </Box>
                   </Link>
                 ))}
-              </Box>
+              </Paper>
             ) : null}
           </Box>
         </Toolbar>

@@ -1,26 +1,34 @@
 import { useEffect, useState } from 'react'
 import Box from '@mui/material/Box'
-import Grid from '@mui/material/Grid'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import ButtonBase from '@mui/material/ButtonBase'
 import Button from '@mui/material/Button'
+import Chip from '@mui/material/Chip'
 import Dialog from '@mui/material/Dialog'
 import DialogTitle from '@mui/material/DialogTitle'
 import DialogContent from '@mui/material/DialogContent'
 import DialogActions from '@mui/material/DialogActions'
 import IconButton from '@mui/material/IconButton'
-import useMediaQuery from '@mui/material/useMediaQuery'
+import Stack from '@mui/material/Stack'
 import StarRate from '@mui/icons-material/StarRate'
 import DateRange from '@mui/icons-material/DateRange'
+import PlayArrow from '@mui/icons-material/PlayArrow'
 import CloseIcon from '@mui/icons-material/Close'
 
 import CircularIndeterminate from './CircularIndeterminate'
 import { YOUTUBE_API_KEY, TMDB_API_KEY } from '../utils/api'
 
+function resetBodyBackground() {
+  document.body.style.background = '#fff'
+  document.body.style.backgroundImage = ''
+  document.body.style.backgroundSize = ''
+  document.body.style.backgroundPosition = ''
+  document.body.style.backgroundRepeat = ''
+  document.body.style.backgroundAttachment = ''
+}
+
 export default function ComplexGrid({ movieId }) {
-  const onMobileXsm = useMediaQuery('(min-width:500px)')
-  const onMobileSm = useMediaQuery('(min-width:680px)')
   const [movieData, setMovieData] = useState(null)
   const [trailerId, setTrailerId] = useState('')
   const [loading, setLoading] = useState(true)
@@ -49,7 +57,13 @@ export default function ComplexGrid({ movieId }) {
         setError(false)
         setLoading(false)
         if (data.backdrop_path) {
-          document.body.style.background = `linear-gradient( rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5) ), url("https://image.tmdb.org/t/p/original${data.backdrop_path}")`
+          document.body.style.backgroundImage = `linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.55)), url("https://image.tmdb.org/t/p/original${data.backdrop_path}")`
+          document.body.style.backgroundSize = 'cover'
+          document.body.style.backgroundPosition = 'center'
+          document.body.style.backgroundRepeat = 'no-repeat'
+          document.body.style.backgroundAttachment = 'fixed'
+        } else {
+          resetBodyBackground()
         }
       })
       .catch((err) => {
@@ -61,7 +75,7 @@ export default function ComplexGrid({ movieId }) {
 
     return () => {
       controller.abort()
-      document.body.style.background = '#fff'
+      resetBodyBackground()
     }
   }, [movieId])
 
@@ -91,73 +105,150 @@ export default function ComplexGrid({ movieId }) {
   }, [open, movieData])
 
   if (error) {
-    return <h2>Error with your request! Please try again!</h2>
+    return (
+      <Paper sx={{ p: 3, m: 'auto', maxWidth: 600, textAlign: 'center' }}>
+        <Typography variant="h6">Error with your request! Please try again!</Typography>
+      </Paper>
+    )
   }
   if (loading || !movieData) {
     return <CircularIndeterminate />
   }
 
   const { title, overview, genres = [], vote_average, release_date, poster_path } = movieData
+  const formattedRating =
+    vote_average != null && !Number.isNaN(Number(vote_average))
+      ? Number(vote_average).toFixed(1)
+      : 'N/A'
 
   return (
     <Box sx={{ flexGrow: 1 }}>
-      <Paper sx={{ p: 2, m: 'auto', maxWidth: 600 }}>
-        <Grid container wrap={onMobileXsm ? 'nowrap' : 'wrap'} spacing={2}>
-          <Grid>
-            <ButtonBase sx={{ width: 'auto', height: 'auto' }} onClick={handleClickOpen}>
-              {poster_path ? (
+      <Paper
+        elevation={4}
+        sx={{
+          p: { xs: 2, sm: 3 },
+          m: 'auto',
+          maxWidth: 880,
+          borderRadius: 2,
+          bgcolor: 'rgba(255, 255, 255, 0.96)',
+        }}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            flexDirection: { xs: 'column', sm: 'row' },
+            gap: 3,
+            alignItems: { xs: 'center', sm: 'flex-start' },
+          }}
+        >
+          {poster_path ? (
+            <Box
+              sx={{
+                width: { xs: '100%', sm: 280 },
+                maxWidth: 320,
+                flexShrink: 0,
+              }}
+            >
+              <ButtonBase
+                onClick={handleClickOpen}
+                sx={{ width: '100%', display: 'block', borderRadius: 1.5, overflow: 'hidden' }}
+              >
                 <img
                   style={{
-                    margin: 'auto',
+                    width: '100%',
+                    height: 'auto',
                     display: 'block',
-                    maxWidth: '100%',
-                    maxHeight: '100%',
+                    borderRadius: 6,
                   }}
                   alt={title}
                   src={`https://image.tmdb.org/t/p/w500${poster_path}`}
                 />
-              ) : null}
-            </ButtonBase>
-          </Grid>
-          <Grid size="grow" container>
-            <Grid size="grow" container direction="column" spacing={2}>
-              <Grid size="grow">
-                <Typography gutterBottom variant="subtitle1" fontWeight={600}>
-                  {title}
-                </Typography>
-                <Typography variant="body2" gutterBottom>
-                  {genres.map((genre) => genre.name).join(' ')}
-                </Typography>
-                <Typography variant="body2" color="text.secondary">
-                  {overview}
-                </Typography>
-              </Grid>
-              <Grid container spacing={1} alignItems="center">
-                <Grid>
-                  <Button size="small" color="inherit" onClick={handleClickOpen}>
-                    Trailer
-                  </Button>
-                </Grid>
-                <Grid>
-                  <Typography
-                    variant="body2"
-                    sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
-                  >
-                    <DateRange fontSize="small" /> {release_date}
-                  </Typography>
-                </Grid>
-              </Grid>
-            </Grid>
-            <Grid>
-              <Typography variant="subtitle1" sx={{ display: 'flex', alignItems: 'center' }}>
-                {vote_average}
-                <StarRate fontSize="small" />
+              </ButtonBase>
+            </Box>
+          ) : null}
+
+          <Box
+            sx={{
+              flex: 1,
+              minWidth: 0,
+              width: '100%',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 2,
+            }}
+          >
+            <Box
+              sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'flex-start',
+                gap: 2,
+              }}
+            >
+              <Typography variant="h5" component="h1" fontWeight={700}>
+                {title}
               </Typography>
-            </Grid>
-          </Grid>
-        </Grid>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 0.25,
+                  flexShrink: 0,
+                  bgcolor: 'action.hover',
+                  px: 1.25,
+                  py: 0.5,
+                  borderRadius: 1,
+                }}
+              >
+                <Typography variant="subtitle1" fontWeight={700}>
+                  {formattedRating}
+                </Typography>
+                <StarRate fontSize="small" sx={{ color: '#f5b50a' }} />
+              </Box>
+            </Box>
+
+            {genres.length > 0 ? (
+              <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
+                {genres.map((genre) => (
+                  <Chip key={genre.id || genre.name} label={genre.name} size="small" />
+                ))}
+              </Stack>
+            ) : null}
+
+            <Typography variant="body1" color="text.secondary" sx={{ lineHeight: 1.65 }}>
+              {overview}
+            </Typography>
+
+            <Stack direction="row" spacing={2} alignItems="center" flexWrap="wrap" useFlexGap>
+              <Button
+                variant="contained"
+                size="medium"
+                startIcon={<PlayArrow />}
+                onClick={handleClickOpen}
+              >
+                Watch Trailer
+              </Button>
+              {release_date ? (
+                <Typography
+                  variant="body2"
+                  color="text.secondary"
+                  sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}
+                >
+                  <DateRange fontSize="small" /> {release_date}
+                </Typography>
+              ) : null}
+            </Stack>
+          </Box>
+        </Box>
       </Paper>
-      <Dialog onClose={handleClose} aria-labelledby="customized-dialog-title" open={open}>
+
+      <Dialog
+        onClose={handleClose}
+        aria-labelledby="customized-dialog-title"
+        open={open}
+        maxWidth="md"
+        fullWidth
+      >
         <DialogTitle id="customized-dialog-title" sx={{ m: 0, p: 2, pr: 6 }}>
           {`${title} Trailer`}
           <IconButton
@@ -175,15 +266,22 @@ export default function ComplexGrid({ movieId }) {
         </DialogTitle>
         <DialogContent dividers>
           {trailerId ? (
-            <iframe
-              title={title}
-              width={onMobileSm ? '560' : '360'}
-              height="315"
-              src={`https://www.youtube.com/embed/${encodeURIComponent(trailerId)}`}
-              frameBorder="0"
-              allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-            />
+            <Box sx={{ position: 'relative', width: '100%', pt: '56.25%' }}>
+              <iframe
+                title={title}
+                src={`https://www.youtube.com/embed/${encodeURIComponent(trailerId)}`}
+                frameBorder="0"
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                style={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  width: '100%',
+                  height: '100%',
+                }}
+              />
+            </Box>
           ) : (
             <Typography>Loading trailer...</Typography>
           )}

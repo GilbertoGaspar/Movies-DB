@@ -49,15 +49,15 @@ export default function Home() {
 
   return (
     <Grid
-      sx={{ mt: 2, px: 1 }}
+      sx={{ mt: 2, mb: 4, px: 2 }}
       container
-      spacing={2}
+      spacing={2.5}
       justifyContent="center"
-      alignItems="center"
+      alignItems="stretch"
       direction="row"
     >
       {topMovies.slice(0, 10).map((movie) => (
-        <Grid key={movie.id}>
+        <Grid key={movie.id} sx={{ display: 'flex' }}>
           <MediaCard movie={movie} />
         </Grid>
       ))}

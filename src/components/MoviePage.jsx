@@ -8,7 +8,7 @@ export default function MoviePage() {
 
   return (
     <Container maxWidth="lg">
-      <Box sx={{ m: 5 }}>
+      <Box sx={{ my: { xs: 2, sm: 5 }, mx: { xs: 0, sm: 2 } }}>
         <ComplexGrid movieId={id} />
       </Box>
     </Container>
